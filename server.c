@@ -1,7 +1,7 @@
-#include <stdio.h> //common C utils
-#include <stdlib.h> //other common C utils
-#include <sys/types.h> // common types
-#include <sys/socket.h> // socket utils
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/types.h>
+#include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <unistd.h>
