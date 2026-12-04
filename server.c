@@ -28,14 +28,21 @@ int main(int argc, char* argv[]){
 
     char buffer[255] = "";
 
-    ssize_t n = recvfrom(serverSocket, buffer, sizeof(buffer), 0, NULL, NULL);
+    struct sockaddr_in senderAddr;
+    socklen_t senderLen = sizeof senderAddr;
+
+    ssize_t n = recvfrom(serverSocket, buffer, sizeof(buffer), 0, (struct sockaddr *) &senderAddr, & senderLen);
+
     if(n < 0){
         perror("Error receiving data");
         close(serverSocket);
         return 1;
     }
-
+    char address[INET_ADDRSTRLEN] = "";
+    inet_ntop(AF_INET, (const void*) &senderAddr.sin_addr, address, INET_ADDRSTRLEN);
+    
     printf("String from socket: %s\n", buffer);
+    printf("Sender information: %s\n", address);
     
     return 0;
 }
