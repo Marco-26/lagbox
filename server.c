@@ -1,10 +1,25 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#include "structures.h"
+#include <string.h>
+
+struct PlayerPosition {
+    int x;
+    int y;
+};
+
+typedef struct {
+    char address[INET_ADDRSTRLEN];
+    struct PlayerPosition pos;
+} Player;
+
+#define MAX_PLAYERS 2
 
 int main(int argc, char* argv[]){
     int serverSocket = socket(AF_INET, SOCK_DGRAM, 0);
@@ -25,24 +40,38 @@ int main(int argc, char* argv[]){
         close(serverSocket);
         return 1;
     }
-
-    char buffer[255] = "";
+    
+    struct PlayerInput playerInput;
 
     struct sockaddr_in senderAddr;
     socklen_t senderLen = sizeof senderAddr;
 
-    ssize_t n = recvfrom(serverSocket, buffer, sizeof(buffer), 0, (struct sockaddr *) &senderAddr, & senderLen);
+    ssize_t n = recvfrom(serverSocket, &playerInput, sizeof(playerInput), 0, (struct sockaddr *) &senderAddr, &senderLen);
 
     if(n < 0){
         perror("Error receiving data");
         close(serverSocket);
         return 1;
     }
+
+    Player players[MAX_PLAYERS];
+
+    // This needs to increment if we receive an address thats not in the array already, meaning a new player joined
+    int playerCount = 0;
+
     char address[INET_ADDRSTRLEN] = "";
     inet_ntop(AF_INET, (const void*) &senderAddr.sin_addr, address, INET_ADDRSTRLEN);
-    
-    printf("String from socket: %s\n", buffer);
-    printf("Sender information: %s\n", address);
+     
+    players[playerCount] = (Player){
+        .pos = {
+            .x = 0,
+            .y = 0
+        } 
+    };
+
+    strcpy(players[playerCount].address, address);
+
+    printf("[PLAYER INPUT]: Player address: %s, Key down: %d, Key top: %d, Key right: %d, Key left: %d\n", players[playerCount].address, playerInput.isDownKeyPressed, playerInput.isTopKeyPressed, playerInput.isRightKeyPressed, playerInput.isLeftKeyPressed);
     
     return 0;
 }

@@ -5,6 +5,7 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#include "structures.h"
 
 int main(int argc, char* argv[]){
     int clientSocket = socket(AF_INET, SOCK_DGRAM, 0);
@@ -26,9 +27,14 @@ int main(int argc, char* argv[]){
         return 1;
     }
     
-    char buffer[255] = "Hello from client";
+    struct PlayerInput input = {
+        .isDownKeyPressed = true,
+        .isTopKeyPressed = false,
+        .isLeftKeyPressed = false,
+        .isRightKeyPressed = false
+    };
 
-    ssize_t n = sendto(clientSocket, buffer, sizeof(buffer), 0, NULL, 0);
+    ssize_t n = sendto(clientSocket, &input, sizeof(input), 0, NULL, 0);
     if(n < 0){
         perror("Error sending data");
         close(clientSocket);
