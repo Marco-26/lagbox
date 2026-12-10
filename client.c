@@ -35,6 +35,7 @@ int main(int argc, char* argv[]){
     };
 
     ssize_t n = sendto(clientSocket, &input, sizeof(input), 0, NULL, 0);
+    
     if(n < 0){
         perror("Error sending data");
         close(clientSocket);

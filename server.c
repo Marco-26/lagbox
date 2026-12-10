@@ -46,6 +46,10 @@ int main(int argc, char* argv[]){
     struct sockaddr_in senderAddr;
     socklen_t senderLen = sizeof senderAddr;
 
+    Player players[MAX_PLAYERS];
+    // This needs to increment if we receive an address thats not in the array already, meaning a new player joined
+    int playerCount = 0;
+
     ssize_t n = recvfrom(serverSocket, &playerInput, sizeof(playerInput), 0, (struct sockaddr *) &senderAddr, &senderLen);
 
     if(n < 0){
@@ -54,14 +58,9 @@ int main(int argc, char* argv[]){
         return 1;
     }
 
-    Player players[MAX_PLAYERS];
+    char playerAddress[INET_ADDRSTRLEN] = "";
+    inet_ntop(AF_INET, (const void*) &senderAddr.sin_addr, playerAddress, INET_ADDRSTRLEN);
 
-    // This needs to increment if we receive an address thats not in the array already, meaning a new player joined
-    int playerCount = 0;
-
-    char address[INET_ADDRSTRLEN] = "";
-    inet_ntop(AF_INET, (const void*) &senderAddr.sin_addr, address, INET_ADDRSTRLEN);
-     
     players[playerCount] = (Player){
         .pos = {
             .x = 0,
@@ -69,9 +68,8 @@ int main(int argc, char* argv[]){
         } 
     };
 
-    strcpy(players[playerCount].address, address);
+    strcpy(players[playerCount].address, playerAddress);
 
     printf("[PLAYER INPUT]: Player address: %s, Key down: %d, Key top: %d, Key right: %d, Key left: %d\n", players[playerCount].address, playerInput.isDownKeyPressed, playerInput.isTopKeyPressed, playerInput.isRightKeyPressed, playerInput.isLeftKeyPressed);
-    
     return 0;
 }
