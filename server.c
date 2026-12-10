@@ -1,25 +1,5 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <stdbool.h>
-#include <sys/types.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#include <unistd.h>
-#include "structures.h"
-#include <string.h>
-
-struct PlayerPosition {
-    int x;
-    int y;
-};
-
-typedef struct {
-    char address[INET_ADDRSTRLEN];
-    struct PlayerPosition pos;
-} Player;
-
-#define MAX_PLAYERS 2
+#include "server.h"
+#include "config.h"
 
 int main(int argc, char* argv[]){
     int serverSocket = socket(AF_INET, SOCK_DGRAM, 0);
@@ -30,7 +10,7 @@ int main(int argc, char* argv[]){
 
     struct sockaddr_in addr;
     addr.sin_family = AF_INET;
-    addr.sin_port = htons(8080);
+    addr.sin_port = htons(SERVER_PORT);
     
     // converts text adresses to binary so network understands it
     inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
@@ -47,29 +27,55 @@ int main(int argc, char* argv[]){
     socklen_t senderLen = sizeof senderAddr;
 
     Player players[MAX_PLAYERS];
+
     // This needs to increment if we receive an address thats not in the array already, meaning a new player joined
     int playerCount = 0;
 
-    ssize_t n = recvfrom(serverSocket, &playerInput, sizeof(playerInput), 0, (struct sockaddr *) &senderAddr, &senderLen);
+    while(true){
+      ssize_t n = recvfrom(serverSocket, &playerInput, sizeof(playerInput), 0, (struct sockaddr *) &senderAddr, &senderLen);
+  
+      if(n < 0){
+          perror("Error receiving data");
+          close(serverSocket);
+          return 1;
+      }
+  
+      char playerAddress[INET_ADDRSTRLEN] = "";
+      inet_ntop(AF_INET, (const void*) &senderAddr.sin_addr, playerAddress, INET_ADDRSTRLEN);
 
-    if(n < 0){
-        perror("Error receiving data");
-        close(serverSocket);
-        return 1;
+      for(int i = 0; i < MAX_PLAYERS; i ++){
+        if(strcmp(playerAddress, players[i].address) == 0){
+          PlayerPosition pos = calculatePositionBasedOnInput(playerInput);
+          printf("New player position: (%d %d)\n", pos.x, pos.y);
+        }else{
+          players[playerCount] = (Player){
+              .pos = {
+                  .x = 0,
+                  .y = 0
+              } 
+          };
+      
+          strcpy(players[playerCount].address, playerAddress);
+          playerCount ++;
+        }
+      }
+      
+      PlayerPosition pos = {
+        .x = 5,
+        .y = 2
+      };
+      
+      sendto(serverSocket, (const void *)&pos, sizeof(PlayerPosition), 0, (const struct sockaddr*) &senderAddr, senderLen);
+      
+      printf("[PLAYER INPUT]: Player address: %s, Key down: %d, Key top: %d, Key right: %d, Key left: %d\n", playerAddress, playerInput.isDownKeyPressed, playerInput.isTopKeyPressed, playerInput.isRightKeyPressed, playerInput.isLeftKeyPressed);
     }
-
-    char playerAddress[INET_ADDRSTRLEN] = "";
-    inet_ntop(AF_INET, (const void*) &senderAddr.sin_addr, playerAddress, INET_ADDRSTRLEN);
-
-    players[playerCount] = (Player){
-        .pos = {
-            .x = 0,
-            .y = 0
-        } 
-    };
-
-    strcpy(players[playerCount].address, playerAddress);
-
-    printf("[PLAYER INPUT]: Player address: %s, Key down: %d, Key top: %d, Key right: %d, Key left: %d\n", players[playerCount].address, playerInput.isDownKeyPressed, playerInput.isTopKeyPressed, playerInput.isRightKeyPressed, playerInput.isLeftKeyPressed);
+    
     return 0;
+}
+
+PlayerPosition calculatePositionBasedOnInput(struct PlayerInput input){
+  return (PlayerPosition){
+    .x = 5,
+    .y = 2
+  };
 }

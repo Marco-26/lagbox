@@ -5,6 +5,7 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#include "config.h"
 #include "structures.h"
 
 int main(int argc, char* argv[]){
@@ -16,7 +17,7 @@ int main(int argc, char* argv[]){
     
     struct sockaddr_in addr;
     addr.sin_family = AF_INET;
-    addr.sin_port = htons(8080);
+    addr.sin_port = htons(SERVER_PORT);
 
     // converts text adresses to binary so network understands it
     inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
@@ -34,11 +35,17 @@ int main(int argc, char* argv[]){
         .isRightKeyPressed = false
     };
 
-    ssize_t n = sendto(clientSocket, &input, sizeof(input), 0, NULL, 0);
+    ssize_t n = send(clientSocket, &input, sizeof(input), 0);
     
     if(n < 0){
         perror("Error sending data");
         close(clientSocket);
         return 1;
     }
+
+    PlayerPosition newPlayerPosition;
+
+    ssize_t r = recv(clientSocket, (void *) &newPlayerPosition, sizeof(newPlayerPosition), 0);
+
+    printf("New player position: (%d, %d)\n", newPlayerPosition.x, newPlayerPosition.y);
 }
