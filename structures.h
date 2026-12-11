@@ -3,16 +3,11 @@
 
 #include <stdbool.h>
 
-struct PlayerInput {
+typedef struct {
     bool isRightKeyPressed;
     bool isLeftKeyPressed;
-    bool isTopKeyPressed;
+    bool isUpKeyPressed;
     bool isDownKeyPressed;
-};
-
-typedef struct {
-    int x;
-    int y;
-}PlayerPosition;
+}PlayerInput;
 
 #endif

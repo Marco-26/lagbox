@@ -9,16 +9,21 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <unistd.h>
-#include "structures.h"
 #include <string.h>
+#include "structures.h"
+
+typedef struct {
+    float x;                // Vector x component
+    float y;                // Vector y component
+} Vector2;
 
 typedef struct {
     char address[INET_ADDRSTRLEN];
-    PlayerPosition pos;
+    Vector2 pos;
 } Player;
 
 #define MAX_PLAYERS 2
 
-PlayerPosition calculatePositionBasedOnInput(struct PlayerInput input);
+Vector2 calculatePositionBasedOnInput(PlayerInput input, Vector2 playerCurrentPosition);
 
 #endif

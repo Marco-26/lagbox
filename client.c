@@ -1,3 +1,4 @@
+#include <_stdio.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
@@ -6,46 +7,107 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 #include "config.h"
+#include "raylib.h"
 #include "structures.h"
 
+#include "client.h"
+
+#define FPS 60
+
+
 int main(int argc, char* argv[]){
-    int clientSocket = socket(AF_INET, SOCK_DGRAM, 0);
-    if(clientSocket == -1){
-        perror("Cant create socket");
-        return 1;
+
+  InitWindow(800, 450, "LAGBOX");
+  SetTargetFPS(FPS);
+  
+  int clientSocket = socket(AF_INET, SOCK_DGRAM, 0);
+  if(clientSocket == -1){
+      perror("Can't create socket");
+      return 1;
+  }
+  
+  struct sockaddr_in addr;
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(SERVER_PORT);
+
+  // converts text addresses to binary so network understands it
+  inet_pton(AF_INET, SERVER_ADDRESS, &addr.sin_addr);
+  
+  if(connect(clientSocket, (const struct sockaddr*) &addr, sizeof(addr)) == -1){
+      perror("Error connecting to server socket");
+      close(clientSocket);
+      return 1;
+  }
+
+  Vector2 positionBuffer = {
+    .x = 5,
+    .y = 2
+  };
+
+  
+  Player player = {
+    .color = RED,
+    .size = {
+      .x = 30,
+      .y = 30
+    },
+    .position = positionBuffer,
+    .speed = 5
+  };
+
+  
+  while (!WindowShouldClose())
+  {
+    PlayerInput input = processInput();
+    if(!sendInputToServer(input, clientSocket, &positionBuffer)){
+      printf("An error occurred sending input to the server");
+      break;
     }
-    
-    struct sockaddr_in addr;
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(SERVER_PORT);
 
-    // converts text adresses to binary so network understands it
-    inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
-    
-    if(connect(clientSocket, (const struct sockaddr*) &addr, sizeof(addr)) == -1){
-        perror("Error connecting to server socket");
-        close(clientSocket);
-        return 1;
-    }
-    
-    struct PlayerInput input = {
-        .isDownKeyPressed = true,
-        .isTopKeyPressed = false,
-        .isLeftKeyPressed = false,
-        .isRightKeyPressed = false
-    };
+    player.position = positionBuffer;
 
-    ssize_t n = send(clientSocket, &input, sizeof(input), 0);
-    
-    if(n < 0){
-        perror("Error sending data");
-        close(clientSocket);
-        return 1;
-    }
+    BeginDrawing();
 
-    PlayerPosition newPlayerPosition;
+      ClearBackground(RAYWHITE);
 
-    ssize_t r = recv(clientSocket, (void *) &newPlayerPosition, sizeof(newPlayerPosition), 0);
+      DrawRectangle(player.position.x, player.position.y, player.size.x, player.size.y, player.color);
 
-    printf("New player position: (%d, %d)\n", newPlayerPosition.x, newPlayerPosition.y);
+    EndDrawing();
+  }
+
+  CloseWindow();
+
+  return 0;
+}
+
+bool sendInputToServer(PlayerInput input, int socket, Vector2* newPosition){
+  ssize_t n = send(socket, &input, sizeof(input), 0);
+  
+  if(n < 0){
+      perror("Error sending data");
+      close(socket);
+      return false;
+  }
+
+  Vector2 newPlayerPosition;
+  ssize_t r = recv(socket, (void *) &newPlayerPosition, sizeof(newPlayerPosition), 0);
+
+  if(r < 0){
+      perror("Error receiving data");
+      close(socket);
+      return false;
+  }
+
+  return true;
+}
+
+PlayerInput processInput(){
+  PlayerInput input = {0};
+  
+  input.isRightKeyPressed = IsKeyDown(KEY_RIGHT);
+  input.isLeftKeyPressed = IsKeyDown(KEY_LEFT);
+  input.isUpKeyPressed = IsKeyDown(KEY_UP);
+  input.isDownKeyPressed = IsKeyDown(KEY_DOWN);
+
+  return input;
 }

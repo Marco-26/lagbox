@@ -1,5 +1,6 @@
 #include "server.h"
 #include "config.h"
+#include "structures.h"
 
 int main(int argc, char* argv[]){
     int serverSocket = socket(AF_INET, SOCK_DGRAM, 0);
@@ -13,7 +14,7 @@ int main(int argc, char* argv[]){
     addr.sin_port = htons(SERVER_PORT);
     
     // converts text adresses to binary so network understands it
-    inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+    inet_pton(AF_INET, SERVER_ADDRESS, &addr.sin_addr);
 
     if(bind(serverSocket, (const struct sockaddr*) &addr, sizeof(addr)) == -1){
         perror("Error binding socket");
@@ -21,7 +22,7 @@ int main(int argc, char* argv[]){
         return 1;
     }
     
-    struct PlayerInput playerInput;
+    PlayerInput playerInput;
 
     struct sockaddr_in senderAddr;
     socklen_t senderLen = sizeof senderAddr;
@@ -43,10 +44,13 @@ int main(int argc, char* argv[]){
       char playerAddress[INET_ADDRSTRLEN] = "";
       inet_ntop(AF_INET, (const void*) &senderAddr.sin_addr, playerAddress, INET_ADDRSTRLEN);
 
+      Vector2 newPos;
+      
       for(int i = 0; i < MAX_PLAYERS; i ++){
         if(strcmp(playerAddress, players[i].address) == 0){
-          PlayerPosition pos = calculatePositionBasedOnInput(playerInput);
-          printf("New player position: (%d %d)\n", pos.x, pos.y);
+          printf("[PLAYER INPUT]: Player address: %s, Key down: %d, Key top: %d, Key right: %d, Key left: %d\n", playerAddress, playerInput.isDownKeyPressed, playerInput.isUpKeyPressed, playerInput.isRightKeyPressed, playerInput.isLeftKeyPressed);
+          newPos = calculatePositionBasedOnInput(playerInput, players[i].pos);
+          players[i].pos = newPos;
         }else{
           players[playerCount] = (Player){
               .pos = {
@@ -59,23 +63,20 @@ int main(int argc, char* argv[]){
           playerCount ++;
         }
       }
-      
-      PlayerPosition pos = {
-        .x = 5,
-        .y = 2
-      };
-      
-      sendto(serverSocket, (const void *)&pos, sizeof(PlayerPosition), 0, (const struct sockaddr*) &senderAddr, senderLen);
-      
-      printf("[PLAYER INPUT]: Player address: %s, Key down: %d, Key top: %d, Key right: %d, Key left: %d\n", playerAddress, playerInput.isDownKeyPressed, playerInput.isTopKeyPressed, playerInput.isRightKeyPressed, playerInput.isLeftKeyPressed);
+
+      sendto(serverSocket, (const void *)&newPos, sizeof(Vector2), 0, (const struct sockaddr*) &senderAddr, senderLen);
     }
     
     return 0;
 }
 
-PlayerPosition calculatePositionBasedOnInput(struct PlayerInput input){
-  return (PlayerPosition){
-    .x = 5,
-    .y = 2
-  };
+Vector2 calculatePositionBasedOnInput(PlayerInput input, Vector2 playerCurrentPosition){
+  Vector2 playerNewPosition;
+  
+  if(input.isUpKeyPressed) playerNewPosition.y = playerCurrentPosition.y + PLAYER_SPEED;
+  if(input.isDownKeyPressed) playerNewPosition.y = playerCurrentPosition.y - PLAYER_SPEED;
+  if(input.isLeftKeyPressed) playerNewPosition.x = playerCurrentPosition.x - PLAYER_SPEED;
+  if(input.isRightKeyPressed) playerNewPosition.x = playerCurrentPosition.x + PLAYER_SPEED;
+
+  return playerNewPosition;
 }
