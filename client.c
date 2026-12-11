@@ -39,10 +39,7 @@ int main(int argc, char* argv[]){
       return 1;
   }
 
-  Vector2 positionBuffer = {
-    .x = 5,
-    .y = 2
-  };
+  Vector2 positionBuffer = {0};
 
   
   Player player = {
@@ -91,6 +88,8 @@ bool sendInputToServer(PlayerInput input, int socket, Vector2* newPosition){
 
   Vector2 newPlayerPosition;
   ssize_t r = recv(socket, (void *) &newPlayerPosition, sizeof(newPlayerPosition), 0);
+
+  *newPosition = newPlayerPosition;
 
   if(r < 0){
       perror("Error receiving data");

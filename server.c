@@ -63,7 +63,7 @@ int main(int argc, char* argv[]){
           playerCount ++;
         }
       }
-
+      
       sendto(serverSocket, (const void *)&newPos, sizeof(Vector2), 0, (const struct sockaddr*) &senderAddr, senderLen);
     }
     
@@ -71,10 +71,10 @@ int main(int argc, char* argv[]){
 }
 
 Vector2 calculatePositionBasedOnInput(PlayerInput input, Vector2 playerCurrentPosition){
-  Vector2 playerNewPosition;
+  Vector2 playerNewPosition = playerCurrentPosition;
   
-  if(input.isUpKeyPressed) playerNewPosition.y = playerCurrentPosition.y + PLAYER_SPEED;
-  if(input.isDownKeyPressed) playerNewPosition.y = playerCurrentPosition.y - PLAYER_SPEED;
+  if(input.isUpKeyPressed) playerNewPosition.y = playerCurrentPosition.y - PLAYER_SPEED;
+  if(input.isDownKeyPressed) playerNewPosition.y = playerCurrentPosition.y + PLAYER_SPEED;
   if(input.isLeftKeyPressed) playerNewPosition.x = playerCurrentPosition.x - PLAYER_SPEED;
   if(input.isRightKeyPressed) playerNewPosition.x = playerCurrentPosition.x + PLAYER_SPEED;
 
