@@ -1,0 +1,1 @@
+Deploy the server locally and have two computers run the client to see the network working.

@@ -1,6 +1,8 @@
 #include "server.h"
 #include "config.h"
 #include "structures.h"
+#include <stdbool.h>
+#include <sys/socket.h>
 
 int main(int argc, char* argv[]){
     int serverSocket = socket(AF_INET, SOCK_DGRAM, 0);
@@ -27,14 +29,13 @@ int main(int argc, char* argv[]){
     struct sockaddr_in senderAddr;
     socklen_t senderLen = sizeof senderAddr;
 
-    Player players[MAX_PLAYERS];
+    PlayerState players[MAX_PLAYERS];
 
-    // This needs to increment if we receive an address thats not in the array already, meaning a new player joined
     int playerCount = 0;
 
     while(true){
       ssize_t n = recvfrom(serverSocket, &playerInput, sizeof(playerInput), 0, (struct sockaddr *) &senderAddr, &senderLen);
-  
+
       if(n < 0){
           perror("Error receiving data");
           close(serverSocket);
@@ -44,15 +45,16 @@ int main(int argc, char* argv[]){
       char playerAddress[INET_ADDRSTRLEN] = "";
       inet_ntop(AF_INET, (const void*) &senderAddr.sin_addr, playerAddress, INET_ADDRSTRLEN);
 
-      Vector2 newPos;
+      int port = ntohs(senderAddr.sin_port);
+
+      Position newPos;
       
       for(int i = 0; i < MAX_PLAYERS; i ++){
-        if(strcmp(playerAddress, players[i].address) == 0){
-          printf("[PLAYER INPUT]: Player address: %s, Key down: %d, Key top: %d, Key right: %d, Key left: %d\n", playerAddress, playerInput.isDownKeyPressed, playerInput.isUpKeyPressed, playerInput.isRightKeyPressed, playerInput.isLeftKeyPressed);
+        if(doesPlayerExists(players, playerAddress, port)){
           newPos = calculatePositionBasedOnInput(playerInput, players[i].pos);
           players[i].pos = newPos;
         }else{
-          players[playerCount] = (Player){
+          players[playerCount] = (PlayerState){
               .pos = {
                   .x = 0,
                   .y = 0
@@ -60,18 +62,30 @@ int main(int argc, char* argv[]){
           };
       
           strcpy(players[playerCount].address, playerAddress);
+          players[playerCount].port = port;
           playerCount ++;
+
+          printf("Received player from %s, from port %d\n", playerAddress, port);
         }
       }
       
-      sendto(serverSocket, (const void *)&newPos, sizeof(Vector2), 0, (const struct sockaddr*) &senderAddr, senderLen);
+      sendto(serverSocket, (const void *)&players, sizeof(PlayerState) * playerCount, 0, (const struct sockaddr*) &senderAddr, senderLen);
     }
     
     return 0;
 }
 
-Vector2 calculatePositionBasedOnInput(PlayerInput input, Vector2 playerCurrentPosition){
-  Vector2 playerNewPosition = playerCurrentPosition;
+bool doesPlayerExists(PlayerState players[MAX_PLAYERS], char* address, int port){
+  for(int i = 0; i < MAX_PLAYERS; i++){
+    if(strcmp(address, players[i].address) == 0 && port == players[i].port){
+      return true;
+    }
+  }
+  return false;
+}
+
+Position calculatePositionBasedOnInput(PlayerInput input, Position playerCurrentPosition){
+  Position playerNewPosition = playerCurrentPosition;
   
   if(input.isUpKeyPressed) playerNewPosition.y = playerCurrentPosition.y - PLAYER_SPEED;
   if(input.isDownKeyPressed) playerNewPosition.y = playerCurrentPosition.y + PLAYER_SPEED;

@@ -12,18 +12,11 @@
 #include <string.h>
 #include "structures.h"
 
-typedef struct {
-    float x;                // Vector x component
-    float y;                // Vector y component
-} Vector2;
-
-typedef struct {
-    char address[INET_ADDRSTRLEN];
-    Vector2 pos;
-} Player;
-
 #define MAX_PLAYERS 2
 
-Vector2 calculatePositionBasedOnInput(PlayerInput input, Vector2 playerCurrentPosition);
+#include "config.h"
+
+Position calculatePositionBasedOnInput(PlayerInput input, Position playerCurrentPosition);
+bool doesPlayerExists(PlayerState players[MAX_PLAYERS], char* address, int port);
 
 #endif

@@ -8,6 +8,6 @@ typedef struct {
     bool isLeftKeyPressed;
     bool isUpKeyPressed;
     bool isDownKeyPressed;
-}PlayerInput;
+} PlayerInput;
 
 #endif

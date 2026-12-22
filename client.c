@@ -8,12 +8,9 @@
 #include <unistd.h>
 #include "config.h"
 #include "raylib.h"
-#include "structures.h"
-
 #include "client.h"
 
 #define FPS 60
-
 
 int main(int argc, char* argv[]){
 
@@ -39,8 +36,7 @@ int main(int argc, char* argv[]){
       return 1;
   }
 
-  Vector2 positionBuffer = {0};
-
+  PlayerState playerStates[MAX_PLAYERS] = {0};
   
   Player player = {
     .color = RED,
@@ -48,7 +44,10 @@ int main(int argc, char* argv[]){
       .x = 30,
       .y = 30
     },
-    .position = positionBuffer,
+    .position = {
+      .x = 0,
+      .y = 0
+    },
     .speed = 5
   };
 
@@ -56,12 +55,14 @@ int main(int argc, char* argv[]){
   while (!WindowShouldClose())
   {
     PlayerInput input = processInput();
-    if(!sendInputToServer(input, clientSocket, &positionBuffer)){
+    if(!sendInputToServer(input, clientSocket, playerStates)){
       printf("An error occurred sending input to the server");
       break;
     }
 
-    player.position = positionBuffer;
+    printf("Pos (%f, %f) from player on port %d\n", playerStates[0].pos.x, playerStates[0].pos.y, playerStates[0].port);
+
+    player.position = playerStates[0].pos;
 
     BeginDrawing();
 
@@ -77,7 +78,7 @@ int main(int argc, char* argv[]){
   return 0;
 }
 
-bool sendInputToServer(PlayerInput input, int socket, Vector2* newPosition){
+bool sendInputToServer(PlayerInput input, int socket, PlayerState* newPlayersState){
   ssize_t n = send(socket, &input, sizeof(input), 0);
   
   if(n < 0){
@@ -86,10 +87,7 @@ bool sendInputToServer(PlayerInput input, int socket, Vector2* newPosition){
       return false;
   }
 
-  Vector2 newPlayerPosition;
-  ssize_t r = recv(socket, (void *) &newPlayerPosition, sizeof(newPlayerPosition), 0);
-
-  *newPosition = newPlayerPosition;
+  ssize_t r = recv(socket, (void *) newPlayersState, sizeof(PlayerState) * MAX_PLAYERS, 0);
 
   if(r < 0){
       perror("Error receiving data");
