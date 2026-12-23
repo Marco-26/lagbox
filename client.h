@@ -12,7 +12,13 @@ typedef struct {
   int speed;
 } Player;
 
+typedef struct {
+  char* address; // readable string of address, example: 127.0.0.1
+  int port;
+} SocketInfo;
+
 bool sendInputToServer(PlayerInput input, int socket, PlayerState* newPlayerState);
 PlayerInput processInput();
+int getSocketInfo(int sockfd, SocketInfo* info);
 
 #endif

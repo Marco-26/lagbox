@@ -51,16 +51,26 @@ int main(int argc, char* argv[]){
     .speed = 5
   };
 
-  
+  SocketInfo socketInfo = {0};
+  int res = getSocketInfo(clientSocket, &socketInfo);
+
+  if(res != 0){
+    perror("Failed to get the information about the socket.\n");
+    close(clientSocket);
+    return 1;
+  }
+
   while (!WindowShouldClose())
   {
     PlayerInput input = processInput();
     if(!sendInputToServer(input, clientSocket, playerStates)){
-      printf("An error occurred sending input to the server");
+      printf("An error occurred sending input to the server. Is the server running?\n.");
       break;
     }
 
-    printf("Pos (%f, %f) from player on port %d\n", playerStates[0].pos.x, playerStates[0].pos.y, playerStates[0].port);
+    for(int i = 0; i < MAX_PLAYERS; i++){
+      printf("Pos (%f, %f) from player on port %d\n", playerStates[i].pos.x, playerStates[i].pos.y, playerStates[i].port);
+    }
 
     player.position = playerStates[0].pos;
 
@@ -74,6 +84,23 @@ int main(int argc, char* argv[]){
   }
 
   CloseWindow();
+
+  return 0;
+}
+
+int getSocketInfo(int sockfd, SocketInfo* info){
+  struct sockaddr_in socketInfo;
+  socklen_t len = sizeof(socketInfo);
+  int r = getsockname(sockfd, (struct sockaddr*) &socketInfo, &len);
+
+  if(r != 0){
+    perror("getsockname");
+    close(sockfd);
+    return 1;
+  }
+
+  info->address = inet_ntoa(socketInfo.sin_addr);
+  info->port = socketInfo.sin_port;
 
   return 0;
 }
