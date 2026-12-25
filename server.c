@@ -29,8 +29,7 @@ int main(int argc, char* argv[]){
     struct sockaddr_in senderAddr;
     socklen_t senderLen = sizeof senderAddr;
 
-    PlayerState players[MAX_PLAYERS] = {0};
-
+    ServerPlayerState players[MAX_PLAYERS] = {0};
     int playerCount = 0;
 
     while(true){
@@ -50,35 +49,48 @@ int main(int argc, char* argv[]){
       int playerIndex = getPlayerIndex(players, playerAddress, port);
 
       if(playerIndex != -1){
-        players[playerIndex].pos = calculatePositionBasedOnInput(playerInput, players[playerIndex].pos);
+        players[playerIndex].playerPosition = calculatePositionBasedOnInput(playerInput, players[playerIndex].playerPosition);
       } else {
-        players[playerCount] = (PlayerState){
-            .pos = {
+        players[playerCount] = (ServerPlayerState){
+            .playerPosition = (Position){
                 .x = 0,
-                .y = 0
-            } 
+                .y = 0,
+            }
         };
     
-        strcpy(players[playerCount].address, playerAddress);
+        strcpy(players[playerCount].playerAddress, playerAddress);
         players[playerCount].port = port;
         playerCount ++;
 
         printf("Received player from %s, from port %d\n", playerAddress, port);
       }
 
-      sendto(serverSocket, (const void *)&players, sizeof(PlayerState) * playerCount, 0, (const struct sockaddr*) &senderAddr, senderLen);
+      GameState gameStateSnapshot = createGameStateSnapshot(players, playerCount);
+      sendto(serverSocket, (const void *)&gameStateSnapshot, sizeof(GameState), 0, (const struct sockaddr*) &senderAddr, senderLen);
     }
     
     return 0;
 }
 
-int getPlayerIndex(PlayerState players[MAX_PLAYERS], char* address, int port){
+int getPlayerIndex(ServerPlayerState players[MAX_PLAYERS], char* address, int port){
   for(int i = 0; i < MAX_PLAYERS; i++){
-    if(strcmp(address, players[i].address) == 0 && port == players[i].port){
+    if(strcmp(address, players[i].playerAddress) == 0 && port == players[i].port){
       return i;
     }
   }
   return -1;
+}
+
+GameState createGameStateSnapshot(ServerPlayerState playerStates[MAX_PLAYERS], int playerCount){
+  GameState newShapshot = {0};
+
+  newShapshot.playerCount = playerCount;
+
+  for(int i = 0; i < playerCount; i++){
+  newShapshot.playerPositionList[i] = playerStates[i].playerPosition;
+  }
+  
+  return newShapshot;
 }
 
 Position calculatePositionBasedOnInput(PlayerInput input, Position playerCurrentPosition){

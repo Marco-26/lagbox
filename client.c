@@ -8,6 +8,7 @@
 #include <unistd.h>
 #include "config.h"
 #include "raylib.h"
+#include "structures.h"
 #include "client.h"
 
 #define FPS 60
@@ -36,8 +37,8 @@ int main(int argc, char* argv[]){
       return 1;
   }
 
-  PlayerState playerStates[MAX_PLAYERS] = {0};
-  
+  GameState gameState = {0};
+
   Player player = {
     .color = RED,
     .size = {
@@ -51,19 +52,10 @@ int main(int argc, char* argv[]){
     .speed = 5
   };
 
-  SocketInfo socketInfo = {0};
-  int res = getSocketInfo(clientSocket, &socketInfo);
-
-  if(res != 0){
-    perror("Failed to get the information about the socket.\n");
-    close(clientSocket);
-    return 1;
-  }
-
   while (!WindowShouldClose())
   {
     PlayerInput input = processInput();
-    if(!sendInputToServer(input, clientSocket, playerStates)){
+    if(!sendInputToServer(input, clientSocket, &gameState)){
       printf("An error occurred sending input to the server. Is the server running?\n.");
       break;
     }
@@ -71,9 +63,8 @@ int main(int argc, char* argv[]){
     BeginDrawing();
     ClearBackground(RAYWHITE);
 
-    int playerStatesLength = sizeof(playerStates) / sizeof(playerStates[0]);
-    for(int i = 0; i < playerStatesLength; i++){
-      DrawRectangle(playerStates[i].pos.x, playerStates[i].pos.y, 30, 30, RED);
+    for(int i = 0; i < gameState.playerCount; i++){
+      DrawRectangle(gameState.playerPositionList[i].x, gameState.playerPositionList[i].y, 30, 30, RED);
     }
 
     EndDrawing();
@@ -84,24 +75,7 @@ int main(int argc, char* argv[]){
   return 0;
 }
 
-int getSocketInfo(int sockfd, SocketInfo* info){
-  struct sockaddr_in socketInfo;
-  socklen_t len = sizeof(socketInfo);
-  int r = getsockname(sockfd, (struct sockaddr*) &socketInfo, &len);
-
-  if(r != 0){
-    perror("getsockname");
-    close(sockfd);
-    return 1;
-  }
-
-  info->address = inet_ntoa(socketInfo.sin_addr);
-  info->port = socketInfo.sin_port;
-
-  return 0;
-}
-
-bool sendInputToServer(PlayerInput input, int socket, PlayerState* newPlayersState){
+bool sendInputToServer(PlayerInput input, int socket, GameState* gameState){
   ssize_t n = send(socket, &input, sizeof(input), 0);
   
   if(n < 0){
@@ -110,7 +84,7 @@ bool sendInputToServer(PlayerInput input, int socket, PlayerState* newPlayersSta
       return false;
   }
 
-  ssize_t r = recv(socket, (void *) newPlayersState, sizeof(PlayerState) * MAX_PLAYERS, 0);
+  ssize_t r = recv(socket, (void *) gameState, sizeof(GameState) * MAX_PLAYERS, 0);
 
   if(r < 0){
       perror("Error receiving data");

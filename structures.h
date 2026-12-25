@@ -1,6 +1,7 @@
 #ifndef STRUCTURES_H
 #define STRUCTURES_H
 
+#include "config.h"
 #include <stdbool.h>
 
 typedef struct {
@@ -9,5 +10,16 @@ typedef struct {
     bool isUpKeyPressed;
     bool isDownKeyPressed;
 } PlayerInput;
+
+typedef struct {
+    float x;                // Vector x component
+    float y;                // Vector y component
+} Position;
+
+typedef struct {
+  Position playerPositionList[MAX_PLAYERS];
+  int playerCount;
+} GameState;
+
 
 #endif

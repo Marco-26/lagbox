@@ -14,9 +14,14 @@
 
 #define MAX_PLAYERS 2
 
-#include "config.h"
+typedef struct {
+  Position playerPosition;
+  char playerAddress[INET_ADDRSTRLEN];
+  int port;
+} ServerPlayerState;
 
 Position calculatePositionBasedOnInput(PlayerInput input, Position playerCurrentPosition);
-int getPlayerIndex(PlayerState players[MAX_PLAYERS], char* address, int port);
+int getPlayerIndex(ServerPlayerState players[MAX_PLAYERS], char* address, int port);
+GameState createGameStateSnapshot(ServerPlayerState playerStates[MAX_PLAYERS], int playerCount);
 
 #endif
