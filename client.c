@@ -9,11 +9,9 @@
 #include "config.h"
 #include "raylib.h"
 #include "structures.h"
-
 #include "client.h"
 
 #define FPS 60
-
 
 int main(int argc, char* argv[]){
 
@@ -39,35 +37,35 @@ int main(int argc, char* argv[]){
       return 1;
   }
 
-  Vector2 positionBuffer = {0};
+  GameState gameState = {0};
 
-  
   Player player = {
     .color = RED,
     .size = {
       .x = 30,
       .y = 30
     },
-    .position = positionBuffer,
+    .position = {
+      .x = 0,
+      .y = 0
+    },
     .speed = 5
   };
 
-  
   while (!WindowShouldClose())
   {
     PlayerInput input = processInput();
-    if(!sendInputToServer(input, clientSocket, &positionBuffer)){
-      printf("An error occurred sending input to the server");
+    if(!sendInputToServer(input, clientSocket, &gameState)){
+      printf("An error occurred sending input to the server. Is the server running?\n.");
       break;
     }
 
-    player.position = positionBuffer;
-
     BeginDrawing();
+    ClearBackground(RAYWHITE);
 
-      ClearBackground(RAYWHITE);
-
-      DrawRectangle(player.position.x, player.position.y, player.size.x, player.size.y, player.color);
+    for(int i = 0; i < gameState.playerCount; i++){
+      DrawRectangle(gameState.playerPositionList[i].x, gameState.playerPositionList[i].y, 30, 30, RED);
+    }
 
     EndDrawing();
   }
@@ -77,7 +75,7 @@ int main(int argc, char* argv[]){
   return 0;
 }
 
-bool sendInputToServer(PlayerInput input, int socket, Vector2* newPosition){
+bool sendInputToServer(PlayerInput input, int socket, GameState* gameState){
   ssize_t n = send(socket, &input, sizeof(input), 0);
   
   if(n < 0){
@@ -86,10 +84,7 @@ bool sendInputToServer(PlayerInput input, int socket, Vector2* newPosition){
       return false;
   }
 
-  Vector2 newPlayerPosition;
-  ssize_t r = recv(socket, (void *) &newPlayerPosition, sizeof(newPlayerPosition), 0);
-
-  *newPosition = newPlayerPosition;
+  ssize_t r = recv(socket, (void *) gameState, sizeof(GameState) * MAX_PLAYERS, 0);
 
   if(r < 0){
       perror("Error receiving data");

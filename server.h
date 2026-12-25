@@ -12,18 +12,16 @@
 #include <string.h>
 #include "structures.h"
 
-typedef struct {
-    float x;                // Vector x component
-    float y;                // Vector y component
-} Vector2;
-
-typedef struct {
-    char address[INET_ADDRSTRLEN];
-    Vector2 pos;
-} Player;
-
 #define MAX_PLAYERS 2
 
-Vector2 calculatePositionBasedOnInput(PlayerInput input, Vector2 playerCurrentPosition);
+typedef struct {
+  Position playerPosition;
+  char playerAddress[INET_ADDRSTRLEN];
+  int port;
+} ServerPlayerState;
+
+Position calculatePositionBasedOnInput(PlayerInput input, Position playerCurrentPosition);
+int getPlayerIndex(ServerPlayerState players[MAX_PLAYERS], char* address, int port);
+GameState createGameStateSnapshot(ServerPlayerState playerStates[MAX_PLAYERS], int playerCount);
 
 #endif

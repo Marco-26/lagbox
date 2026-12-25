@@ -7,11 +7,12 @@
 typedef struct {
   Color color;
   Vector2 size;
-  Vector2 position;
+  Position position;
   int speed;
 } Player;
 
-bool sendInputToServer(PlayerInput input, int socket, Vector2* newPosition);
+bool sendInputToServer(PlayerInput input, int socket, GameState* gameState);
 PlayerInput processInput();
+void drawPlayer(Position pos);
 
 #endif
