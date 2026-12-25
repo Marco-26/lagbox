@@ -20,5 +20,6 @@ typedef struct {
 bool sendInputToServer(PlayerInput input, int socket, PlayerState* newPlayerState);
 PlayerInput processInput();
 int getSocketInfo(int sockfd, SocketInfo* info);
+void drawPlayer(Position pos);
 
 #endif

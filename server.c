@@ -29,7 +29,7 @@ int main(int argc, char* argv[]){
     struct sockaddr_in senderAddr;
     socklen_t senderLen = sizeof senderAddr;
 
-    PlayerState players[MAX_PLAYERS];
+    PlayerState players[MAX_PLAYERS] = {0};
 
     int playerCount = 0;
 
@@ -47,41 +47,38 @@ int main(int argc, char* argv[]){
 
       int port = ntohs(senderAddr.sin_port);
 
-      Position newPos;
-      
-      for(int i = 0; i < MAX_PLAYERS; i ++){
-        if(doesPlayerExists(players, playerAddress, port)){
-          newPos = calculatePositionBasedOnInput(playerInput, players[i].pos);
-          players[i].pos = newPos;
-        }else{
-          players[playerCount] = (PlayerState){
-              .pos = {
-                  .x = 0,
-                  .y = 0
-              } 
-          };
-      
-          strcpy(players[playerCount].address, playerAddress);
-          players[playerCount].port = port;
-          playerCount ++;
+      int playerIndex = getPlayerIndex(players, playerAddress, port);
 
-          printf("Received player from %s, from port %d\n", playerAddress, port);
-        }
+      if(playerIndex != -1){
+        players[playerIndex].pos = calculatePositionBasedOnInput(playerInput, players[playerIndex].pos);
+      } else {
+        players[playerCount] = (PlayerState){
+            .pos = {
+                .x = 0,
+                .y = 0
+            } 
+        };
+    
+        strcpy(players[playerCount].address, playerAddress);
+        players[playerCount].port = port;
+        playerCount ++;
+
+        printf("Received player from %s, from port %d\n", playerAddress, port);
       }
-      
+
       sendto(serverSocket, (const void *)&players, sizeof(PlayerState) * playerCount, 0, (const struct sockaddr*) &senderAddr, senderLen);
     }
     
     return 0;
 }
 
-bool doesPlayerExists(PlayerState players[MAX_PLAYERS], char* address, int port){
+int getPlayerIndex(PlayerState players[MAX_PLAYERS], char* address, int port){
   for(int i = 0; i < MAX_PLAYERS; i++){
     if(strcmp(address, players[i].address) == 0 && port == players[i].port){
-      return true;
+      return i;
     }
   }
-  return false;
+  return -1;
 }
 
 Position calculatePositionBasedOnInput(PlayerInput input, Position playerCurrentPosition){

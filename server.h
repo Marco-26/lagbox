@@ -17,6 +17,6 @@
 #include "config.h"
 
 Position calculatePositionBasedOnInput(PlayerInput input, Position playerCurrentPosition);
-bool doesPlayerExists(PlayerState players[MAX_PLAYERS], char* address, int port);
+int getPlayerIndex(PlayerState players[MAX_PLAYERS], char* address, int port);
 
 #endif

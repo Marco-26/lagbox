@@ -68,17 +68,13 @@ int main(int argc, char* argv[]){
       break;
     }
 
-    for(int i = 0; i < MAX_PLAYERS; i++){
-      printf("Pos (%f, %f) from player on port %d\n", playerStates[i].pos.x, playerStates[i].pos.y, playerStates[i].port);
-    }
-
-    player.position = playerStates[0].pos;
-
     BeginDrawing();
+    ClearBackground(RAYWHITE);
 
-      ClearBackground(RAYWHITE);
-
-      DrawRectangle(player.position.x, player.position.y, player.size.x, player.size.y, player.color);
+    int playerStatesLength = sizeof(playerStates) / sizeof(playerStates[0]);
+    for(int i = 0; i < playerStatesLength; i++){
+      DrawRectangle(playerStates[i].pos.x, playerStates[i].pos.y, 30, 30, RED);
+    }
 
     EndDrawing();
   }
