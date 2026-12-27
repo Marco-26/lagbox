@@ -16,6 +16,7 @@ client                              server
 - Every frame, the client sends which arrow keys are held down. It never sends a position.
 - The server recognises each player by IP address and port, and updates their position.
 - The server replies with the positions of all players, and the client draws them.
+- If the server is full, it replies with a shutdown message instead, and the client closes.
 
 | File                    | What's in it                                              |
 | ----------------------- | --------------------------------------------------------- |
@@ -33,11 +34,7 @@ brew install raylib pkgconf
 ```
 
 ```bash
-clang -std=c17 server.c -o server
-```
-
-```bash
-clang -std=c17 client.c $(pkg-config --cflags --libs raylib) -o client
+make
 ```
 
 Start the server first:
@@ -56,7 +53,7 @@ Move with the arrow keys. Both players start in the top-left corner, so move one
 
 ## Known limitations
 
-- **Two players per server run.** Players are never removed, so a restarted client counts as a new player. A third one writes past the end of the player list and breaks the server. Restart the server to start over.
+- **Two players per server run.** Players are never removed, so a restarted client counts as a new player. When both slots are used, the server tells new clients to close. Restart the server to free the slots.
 - **One computer only.** The address is fixed to `127.0.0.1`.
 - **A lost packet freezes the client**, because it waits for a reply every frame.
 - **Speed depends on the client's frame rate**, because the server moves a player once per packet.

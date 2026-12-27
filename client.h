@@ -11,7 +11,7 @@ typedef struct {
   int speed;
 } Player;
 
-bool sendInputToServer(PlayerInput input, int socket, GameState* gameState);
+int sendInputToServer(PlayerInput input, int socket, GameState* gameState);
 PlayerInput processInput();
 void drawPlayer(Position pos);
 

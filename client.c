@@ -13,7 +13,7 @@
 
 #define FPS 60
 
-int main(int argc, char* argv[]){
+int main(){
 
   InitWindow(800, 450, "LAGBOX");
   SetTargetFPS(FPS);
@@ -39,23 +39,10 @@ int main(int argc, char* argv[]){
 
   GameState gameState = {0};
 
-  Player player = {
-    .color = RED,
-    .size = {
-      .x = 30,
-      .y = 30
-    },
-    .position = {
-      .x = 0,
-      .y = 0
-    },
-    .speed = 5
-  };
-
   while (!WindowShouldClose())
   {
     PlayerInput input = processInput();
-    if(!sendInputToServer(input, clientSocket, &gameState)){
+    if(sendInputToServer(input, clientSocket, &gameState) != 0){
       printf("An error occurred sending input to the server. Is the server running?\n.");
       break;
     }
@@ -75,24 +62,29 @@ int main(int argc, char* argv[]){
   return 0;
 }
 
-bool sendInputToServer(PlayerInput input, int socket, GameState* gameState){
+int sendInputToServer(PlayerInput input, int socket, GameState* gameState){
   ssize_t n = send(socket, &input, sizeof(input), 0);
   
   if(n < 0){
-      perror("Error sending data");
+      perror("Error sending data\n");
       close(socket);
-      return false;
+      return 1;
   }
 
   ssize_t r = recv(socket, (void *) gameState, sizeof(GameState) * MAX_PLAYERS, 0);
 
   if(r < 0){
-      perror("Error receiving data");
+      perror("Error receiving data\n");
       close(socket);
-      return false;
+      return 1;
   }
 
-  return true;
+  if(gameState->messageType == MSG_SHUTDOWN){
+    perror("Server not accepting further connections\n");
+    return 1;
+  }
+
+  return 0;
 }
 
 PlayerInput processInput(){

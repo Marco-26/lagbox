@@ -22,6 +22,6 @@ typedef struct {
 
 Position calculatePositionBasedOnInput(PlayerInput input, Position playerCurrentPosition);
 int getPlayerIndex(ServerPlayerState players[MAX_PLAYERS], char* address, int port);
-GameState createGameStateSnapshot(ServerPlayerState playerStates[MAX_PLAYERS], int playerCount);
+GameState createGameStateSnapshot(ServerPlayerState playerStates[MAX_PLAYERS], int playerCount, MessageType msgType);
 
 #endif

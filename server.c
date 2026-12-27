@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <sys/socket.h>
 
-int main(int argc, char* argv[]){
+int main(){
     int serverSocket = socket(AF_INET, SOCK_DGRAM, 0);
     if(serverSocket == -1){
         perror("Cant create socket");
@@ -51,6 +51,12 @@ int main(int argc, char* argv[]){
       if(playerIndex != -1){
         players[playerIndex].playerPosition = calculatePositionBasedOnInput(playerInput, players[playerIndex].playerPosition);
       } else {
+        if(playerCount >= MAX_PLAYERS){
+          GameState gameStateSnapshot = createGameStateSnapshot(players, playerCount, MSG_SHUTDOWN);
+          sendto(serverSocket, (const void *)&gameStateSnapshot, sizeof(GameState), 0, (const struct sockaddr*) &senderAddr, senderLen);
+          continue;
+        }
+        
         players[playerCount] = (ServerPlayerState){
             .playerPosition = (Position){
                 .x = 0,
@@ -65,7 +71,7 @@ int main(int argc, char* argv[]){
         printf("Received player from %s, from port %d\n", playerAddress, port);
       }
 
-      GameState gameStateSnapshot = createGameStateSnapshot(players, playerCount);
+      GameState gameStateSnapshot = createGameStateSnapshot(players, playerCount, MSG_STATE);
       sendto(serverSocket, (const void *)&gameStateSnapshot, sizeof(GameState), 0, (const struct sockaddr*) &senderAddr, senderLen);
     }
     
@@ -81,13 +87,14 @@ int getPlayerIndex(ServerPlayerState players[MAX_PLAYERS], char* address, int po
   return -1;
 }
 
-GameState createGameStateSnapshot(ServerPlayerState playerStates[MAX_PLAYERS], int playerCount){
+GameState createGameStateSnapshot(ServerPlayerState playerStates[MAX_PLAYERS], int playerCount, MessageType msgType){
   GameState newShapshot = {0};
 
   newShapshot.playerCount = playerCount;
+  newShapshot.messageType = msgType;
 
   for(int i = 0; i < playerCount; i++){
-  newShapshot.playerPositionList[i] = playerStates[i].playerPosition;
+    newShapshot.playerPositionList[i] = playerStates[i].playerPosition;
   }
   
   return newShapshot;

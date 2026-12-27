@@ -16,9 +16,15 @@ typedef struct {
     float y;                // Vector y component
 } Position;
 
+typedef enum{
+  MSG_STATE = 0,
+  MSG_SHUTDOWN
+} MessageType;
+
 typedef struct {
   Position playerPositionList[MAX_PLAYERS];
   int playerCount;
+  MessageType messageType;
 } GameState;
 
 
