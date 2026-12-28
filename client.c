@@ -43,7 +43,6 @@ int main(){
   {
     PlayerInput input = processInput();
     if(sendInputToServer(input, clientSocket, &gameState) != 0){
-      printf("An error occurred sending input to the server. Is the server running?\n.");
       break;
     }
 
@@ -71,16 +70,16 @@ int sendInputToServer(PlayerInput input, int socket, GameState* gameState){
       return 1;
   }
 
-  ssize_t r = recv(socket, (void *) gameState, sizeof(GameState) * MAX_PLAYERS, 0);
+  ssize_t r = recv(socket, (void *) gameState, sizeof(GameState), 0);
 
-  if(r < 0){
+  if(r != sizeof(GameState)){
       perror("Error receiving data\n");
       close(socket);
       return 1;
   }
 
   if(gameState->messageType == MSG_SHUTDOWN){
-    perror("Server not accepting further connections\n");
+    fprintf(stderr, "Server not accepting further connections\n");
     return 1;
   }
 
