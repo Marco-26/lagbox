@@ -4,6 +4,8 @@ A tiny multiplayer game written in C, using raw UDP sockets and [raylib](https:/
 
 I'm a web developer learning systems programming, and this is one of the projects that taught me a lot in 2026. It is a learning project, not production code, so expect rough edges. The ones I know about are listed below.
 
+![Two red squares, one per player, moving around the game window](demo.gif)
+
 ## How it works
 
 ```
@@ -34,6 +36,11 @@ brew install raylib pkgconf
 ```
 
 ```bash
+git clone https://github.com/Marco-26/lagbox.git
+cd lagbox
+```
+
+```bash
 make
 ```
 
@@ -51,11 +58,18 @@ Then start a client in a second terminal, and another in a third:
 
 Move with the arrow keys. Both players start in the top-left corner, so move one to see the other. Close the window or press Esc to quit.
 
+## What I learned
+
+- **UDP has no connection.** Nothing tells you that a player left or that the server is full, so I had to add my own message type for that.
+- **C doesn't check array limits.** A third player used to be written past the end of a two-player list and broke the server. In JavaScript, the array would just have grown.
+- **`recv` writes as many bytes as you allow.** I was allowing more than my struct could hold, so a large packet could have overwritten other memory.
+- **The server should decide.** Clients only send which keys are held, so they can't just tell the server where they are.
+
 ## Known limitations
 
 - **Two players per server run.** Players are never removed, so a restarted client counts as a new player. When both slots are used, the server tells new clients to close. Restart the server to free the slots.
 - **One computer only.** The address is fixed to `127.0.0.1`.
 - **A lost packet freezes the client**, because it waits for a reply every frame.
 - **Speed depends on the client's frame rate**, because the server moves a player once per packet.
-- **Packets are not checked.** Both sides trust the data they receive, so don't expose the server to the internet.
+- **Packets are barely checked.** The client only checks the size of a reply and the server checks nothing, so don't expose the server to the internet.
 - **C structs are sent as they are in memory**, so the client and server must be built for compatible systems.
